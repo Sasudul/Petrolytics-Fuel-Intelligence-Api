@@ -2,36 +2,21 @@
 main.py — FastAPI application entry point.
 
 This is the root of the entire web API.
-
-What happens here:
-  1. App is created with metadata for Swagger docs
-  2. All DB tables are created on startup (if they don't exist)
-  3. CSV data is pre-loaded into memory on startup
-  4. All 5 routers are registered under their paths
-  5. CORS is enabled for local development
-
-Run command:
-    uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-
-Then open: http://localhost:8000/docs
 """
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.openapi.docs import get_swagger_ui_html
 
 from app.database import engine, Base
 from app.routers import predict, risk, trends, compare, alerts
-from app.services.data_loader import load_data
+from app.services.data_loader import load_data, get_available_countries
 
-# ---------------------------------------------------------------------------
 # Create tables if they don't exist
-# This runs once when the server starts.
-# ---------------------------------------------------------------------------
 Base.metadata.create_all(bind=engine)
 
-# ---------------------------------------------------------------------------
-# Create the FastAPI application with rich metadata
-# (used by Swagger UI at /docs and ReDoc at /redoc)
-# ---------------------------------------------------------------------------
+# Create the FastAPI application
 app = FastAPI(
     title="🛢️ Petrolytics — Global Fuel Intelligence API",
     description=(
@@ -46,6 +31,8 @@ app = FastAPI(
         "covering 10+ countries across all major regions."
     ),
     version="1.0.0",
+    docs_url=None,    # Disable default so we can apply custom Zapier theme
+    redoc_url=None,
     contact={
         "name": "Petrolytics Intelligence Platform",
         "email": "hello@petrolytics.ai"
@@ -53,9 +40,7 @@ app = FastAPI(
     license_info={"name": "MIT"}
 )
 
-# ---------------------------------------------------------------------------
-# CORS — allows browser-based clients and Swagger UI to work
-# ---------------------------------------------------------------------------
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -63,52 +48,50 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-
-# ---------------------------------------------------------------------------
-# Startup event — pre-load CSV data into memory so the first
-# API request doesn't pay the disk I/O cost
-# ---------------------------------------------------------------------------
 @app.on_event("startup")
 def preload_data():
-    """
-    Pre-loads the full dataset into module-level cache on startup.
-    This avoids a slow first-request for every worker process.
-    """
     print("📊 Pre-loading fuel dataset into memory...")
-    df = load_data()
-    print(f"✅ Loaded {len(df):,} rows across {df['Country'].nunique()} countries.")
+    try:
+        df = load_data()
+        print(f"✅ Loaded {len(df):,} rows across {df['Country'].nunique()} countries.")
+    except Exception as e:
+        print(f"⚠️ Could not load CSV data on startup: {e}")
 
-
-# ---------------------------------------------------------------------------
-# Register all 5 routers
-# ---------------------------------------------------------------------------
+# Register all routes
 app.include_router(predict.router, prefix="/api/v1")
 app.include_router(risk.router,    prefix="/api/v1")
 app.include_router(trends.router,  prefix="/api/v1")
 app.include_router(compare.router, prefix="/api/v1")
 app.include_router(alerts.router,  prefix="/api/v1")
 
+@app.get("/api/v1/countries", tags=["Meta"])
+def get_countries():
+    """Returns a list of all available countries in the dataset."""
+    return get_available_countries()
 
-# ---------------------------------------------------------------------------
-# Root health-check endpoint
-# ---------------------------------------------------------------------------
-@app.get("/", tags=["Health"])
-def root():
-    """
-    Health-check endpoint.
-
-    Returns:
-        JSON with API name, version, and link to interactive docs.
-    """
-    return {
-        "api":     "Petrolytics Fuel Intelligence API",
-        "version": "1.0.0",
-        "status":  "online",
-        "docs":    "/docs"
-    }
-
+@app.get("/docs", include_in_schema=False)
+async def custom_swagger_ui_html():
+    """Custom Swagger endpoint pulling the Zapier-themed CSS."""
+    return get_swagger_ui_html(
+        openapi_url=app.openapi_url,
+        title=app.title + " - API Specs",
+        swagger_css_url="/swagger.css"
+    )
 
 @app.get("/health", tags=["Health"])
 def health():
-    """Simple liveness check for deployment monitoring."""
     return {"status": "healthy"}
+
+# Mount frontend directory to serve everything else (index.html, JS, CSS)
+frontend_dir = os.path.join(os.path.dirname(__file__), "..", "frontend")
+if os.path.exists(frontend_dir):
+    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
+else:
+    @app.get("/", tags=["Health"])
+    def root():
+        return {
+            "api":     "Petrolytics Fuel Intelligence API",
+            "version": "1.0.0",
+            "status":  "online",
+            "docs":    "/docs"
+        }

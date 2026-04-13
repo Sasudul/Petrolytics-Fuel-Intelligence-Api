@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petrolytics Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Approximations for Degular, Inter, and GT Alpina -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">Petrolytics</div>
+        <div class="nav-links">
+            <a href="#" class="nav-link active">Dashboard</a>
+            <a href="/docs" class="nav-link" target="_blank">API Documentation</a>
+        </div>
+    </nav>
+    <main class="container">
+        <header class="page-header">
+            <h1>Global Economic Stress<br> & Price Intelligence</h1>
+            <p class="editorial-text">A comprehensive view of fuel markets, macroeconomic indicators, and geopolitical volatility. Designed to feel human, automated to feel effortless.</p>
+        </header>
+
+        <section class="dashboard-grid">
+            <!-- Alerts -->
+            <div class="card alerts-card">
+                <h2>Active Alerts</h2>
+                <div id="alerts-container">
+                    <div class="loading">Scanning markets...</div>
+                </div>
+            </div>
+
+            <!-- Predict -->
+            <div class="card predict-card">
+                <h2>Predict Fuel Price</h2>
+                <form id="predict-form">
+                    <div class="input-group">
+                        <label>Country <span>(Select target market)</span></label>
+                        <select id="predict-country" required>
+                            <option value="">Loading countries...</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Target Date</label>
+                        <input type="date" id="predict-date" value="2026-06-01" required />
+                    </div>
+                    <button class="btn-primary" type="submit">Forecast Price</button>
+                </form>
+                <div id="predict-result"></div>
+            </div>
+
+            <!-- Risk -->
+            <div class="card risk-card">
+                <h2>Country Risk Profile</h2>
+                <form id="risk-form">
+                    <div class="input-group">
+                        <label>Country</label>
+                        <select id="risk-country" required>
+                            <option value="">Loading countries...</option>
+                        </select>
+                    </div>
+                    <button class="btn-secondary" type="submit" style="margin-top: calc(var(--space-1) + 84px);">Analyze Risk</button>
+                </form>
+                <div id="risk-result"></div>
+            </div>
+
+            <!-- Compare -->
+            <div class="card compare-card">
+                <h2>Market Comparison</h2>
+                <form id="compare-form">
+                    <div class="input-group">
+                        <label style="margin-bottom: var(--space-2);">Select countries to compare (Min 2)</label>
+                        <div id="compare-countries" class="checkbox-group">
+                            <span class="text-tertiary">Loading layout...</span>
+                        </div>
+                    </div>
+                    <button class="btn-tertiary" type="submit">Compare Selection</button>
+                </form>
+                <div id="compare-result" style="overflow-x: auto;"></div>
+            </div>
+        </section>
+    </main>
+    <footer class="footer">
+        <p>Petrolytics Intelligence Platform &copy; 2026</p>
+    </footer>
+    <script src="/app.js"></script>
+</body>
+</html>
